@@ -64,6 +64,9 @@
    #:parse-source
    #:parse-file-chars!
 
+   ;; Useful Utilities
+   #:liftAn
+
    ;; TODO: These probably shouldn't be library-public
    #:Parser%
    #:step-safe
@@ -361,7 +364,7 @@ does not."
 
 (coalton-toplevel
   (inline)
-  (declare parse-into (Accumulator :v :f => :v :a * Parser :s :c :r :a -> Parser :s :c :r (:v :a)))
+  (declare parse-into (Accumulator :x :a :v => :x * Parser :s :c :r :a -> Parser :s :c :r :x))
   (define (parse-into acc p)
     "Run `p` until it fails, accumulating the results into `acc`."
     (Parser%
@@ -378,7 +381,7 @@ does not."
          (run-parser% p s c on-un on-inner-rec on-inner-s)))))
 
   (inline)
-  (declare count (Accumulator :v :f => UFix * Parser :s :c :r :a -> Parser :s :c :r (:f :a)))
+  (declare count (Accumulator :x :a :v => UFix * Parser :s :c :r :a -> Parser :s :c :r :v))
   (define (count n p)
     "Run `p` `n` times, accumulating every result. Fails if any application of `p` fails."
     (Parser%
@@ -396,7 +399,7 @@ does not."
              (run-parser% p s c0 on-un on-rec on-inner-s))))))
 
   (inline)
-  (declare many (Accumulator :v :f => Parser :s :c :r :a -> Parser :s :c :r (:f :a)))
+  (declare many (Accumulator :x :a :v => Parser :s :c :r :a -> Parser :s :c :r :v))
   (define (many p)
     "Repeat `p` until it fails, returning its results."
     (let acc = (initial-accumulator))
@@ -407,7 +410,7 @@ does not."
   (define many_ many)
 
   (inline)
-  (declare many1 (Accumulator :v :f => Parser :s :c :r :a -> Parser :s :c :r (:f :a)))
+  (declare many1 (Accumulator :x :a :v => Parser :s :c :r :a -> Parser :s :c :r :v))
   (define (many1 p)
     "Repeat `p` until it fails, returning its results. Must succeed at least once."
     (do
@@ -418,7 +421,7 @@ does not."
      (map finalize (parse-into acc p))))
 
   (inline)
-  (declare many-till (Accumulator :v :f => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r (:f :a)))
+  (declare many-till (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
   (define (many-till p end)
     "Repeat `p` zero or more times until `end` succeedes, returning the results. If `p`
 fails at all, `many-till` fails and backtracks."
@@ -475,7 +478,7 @@ fails at all, `many-till` fails and backtracks."
          (run-parser% p s c on-un on-inner-rec on-inner-s)))))
 
   (inline)
-  (declare sep-by (Accumulator :a :f => Parser :s :c :r :t * Parser :s :c :r :x -> Parser :s :c :r (:f :t)))
+  (declare sep-by (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
   (define (sep-by p sep)
     "Parses zero or more occurences of `p`, separated by `sep`. Returns the values
 returned by `p`."
@@ -484,7 +487,7 @@ returned by `p`."
      (pure (finalize (initial-accumulator)))))
 
   (inline)
-  (declare sep-by1 (Accumulator :v :f => Parser :s :c :r :a * Parser :s :c :r :x -> Parser :s :c :r (:f :a)))
+  (declare sep-by1 (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
   (define (sep-by1 p sep)
     "Parses zero or more occurences of `p`, separated by `sep`. Returns the values
 returned by `p`. Must succeed at least once."
@@ -678,3 +681,19 @@ Example:
     (let buf = (new-buffered-source ƒ.(into (fl:read-char fs))))
     (parse-source buf parser))
   )
+
+(cl:defun liftAn_ (f rest)
+  (cl:let ((len (cl:length rest)))
+    (cl:cond
+      ((cl:< len 2) (cl:error "liftAn requires two or more terms!"))
+      ((cl:eq len 2)
+       `(liftA2 ,f ,@rest))
+      (cl:t
+       (cl:let* ((flipped (cl:reverse rest))
+                 (elt (cl:car flipped))
+                 (rem (cl:reverse (cl:cdr flipped))))
+         `(<*> ,(liftAn_ f rem) ,elt))))))
+
+(defmacro liftAn (f cl:&rest rest)
+  "Lift `f` over all of its arguments. Useful for applying parsers to a constructor."
+  (liftAn_ f rest))

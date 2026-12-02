@@ -13,6 +13,7 @@
    (:c #:coalton/cell)
    (:s #:coalton/string)
    (:b #:coalton/bits)
+   (:it #:coalton/iterator)
    )
   (:export
    ;; BufferedSource
@@ -363,12 +364,12 @@ reclamation of memory for unbounded sources."
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (coalton-toplevel
-  (define-class (Accumulator :a :f (:a -> :f) (:f -> :a))
+  (define-class (Accumulator :a :t :c (:a -> :c) (:c -> :a) (:a -> :t))
     "A type that can accumulate values and then finalize the accumulation. Is allowed to
 mutate internally."
-    (initial-accumulator (&key (:initial (Optional (:f :t))) -> :a :t))
-    (accumulate! (:a :t * :t -> Void))
-    (finalize (:a :t -> :f :t))))
+    (initial-accumulator (&key (:initial (Optional :c)) -> :a))
+    (accumulate! (:a * :t -> Void))
+    (finalize (:a -> :c))))
 
 (cl:defstruct list-accum%
   (head% (cl:error "Must specify list head") :type cl:list :read-only cl:t)
@@ -378,7 +379,7 @@ mutate internally."
   (repr :native list-accum%)
   (define-type (ListAcc% :a))
   
-  (define-instance (Accumulator ListAcc% List)
+  (define-instance (Accumulator (ListAcc% :a) :a (List :a))
     (inline)
     (define (initial-accumulator &key (initial None)) 
       (match initial
@@ -405,7 +406,7 @@ mutate internally."
 
 (coalton-toplevel
   ;; TODO: Add a FrozenVector type or something
-  (define-instance (Accumulator Vector Vector)
+  (define-instance (Accumulator (Vector :a) :a (Vector :a))
     (inline)
     (define (initial-accumulator &key (initial None))
       (match initial
@@ -418,3 +419,26 @@ mutate internally."
       (v:push! t vec)
       (values))
     (define finalize id)))
+
+(coalton-toplevel
+  (repr :transparent)
+  (define-type StringAccum%
+    (StringAccum% (Vector Char)))
+
+  (define-instance (Accumulator StringAccum% Char String)
+    (inline)
+    (define (initial-accumulator &key (initial None))
+      (match initial
+        ((None)
+         (StringAccum% []))
+        ((Some str)
+         (StringAccum%
+          (it:collect! (s:chars str))))))
+    (inline)
+    (define (accumulate! (StringAccum% vec) c)
+      (v:push! c vec)
+      (values))
+    (inline)
+    (define (finalize (StringAccum% vec))
+      (lisp (-> String) (vec)
+        (cl:coerce vec 'cl:string)))))
