@@ -23,6 +23,7 @@
    #:next-int
    #:next-ufix
    #:next-decimal
+   #:next-line
    #:literal-string
    #:switch-string
    ))
@@ -132,7 +133,18 @@ is not parsed."
     "Parse the next decimal number. Accepts + or - signs. Does not accept exponents."
     (flatten-opt
      (map ƒc.(parse-float? (chars->str c))
-          (many1 (next-if dec-char?))))))
+          (many1 (next-if dec-char?)))))
+
+  (inline)
+  (declare next-line (Source :s :c Char => Void -> Parser :s :c :r String))
+  (define (next-line)
+    "Parse the rest of the current line. Consumes the newline character, but does not
+include it in the returned string."
+    (many-till
+     (next)
+     (alt (map (const Unit)
+               (next-token #\Newline))
+          (eof)))))
 
 (defmacro literal-string (tokens a)
   "Parse the next tokens, succeeding if they match `tokens` exactly. Fails otherwise.
