@@ -240,7 +240,9 @@ errors, and replaces any existing error message for recoverable errors."
      (fn (s c on-un on-rec on-s)
        (run-parser% parser s c
                     ƒcxe.(on-un c (Cons msg x) e)
-                    ƒc_.(on-rec c msg)
+                    ƒcs.(on-rec c
+                                (lisp (-> String) (s msg)
+                                  (cl:concatenate 'cl:string msg "|" s)))
                     on-s))))
 
   (inline)
@@ -559,7 +561,7 @@ The parser fails if `p` fails, and terminates when `op` fails."
            `(step-safe ,s-sym ,c-sym ƒ_e.(,on-rec-sym ,c0-sym e) (,t-sym ,c2-sym)
              (if (== ,t-sym ,(cl:first tokens))
                  ,(literal-token-clause (cl:rest tokens) a s-sym c0-sym c2-sym on-rec-sym on-s-sym all-tokens)
-                 (,on-rec-sym ,c0-sym ,(cl:format cl:nil "Failed to match literal: ~{~a~}" all-tokens)))))))
+                 (,on-rec-sym ,c0-sym ,(cl:format cl:nil "Failed to match literal: `~{~a~}`" all-tokens)))))))
 
 
 (defmacro literal (tokens a)
