@@ -65,6 +65,7 @@
    #:parse-file-chars!
 
    ;; Useful Utilities
+   #:<*>
    #:liftAn
 
    ;; TODO: These probably shouldn't be library-public
@@ -682,18 +683,31 @@ Example:
     (parse-source buf parser))
   )
 
-(cl:defun liftAn_ (f rest)
-  (cl:let ((len (cl:length rest)))
-    (cl:cond
-      ((cl:< len 2) (cl:error "liftAn requires two or more terms!"))
-      ((cl:eq len 2)
-       `(liftA2 ,f ,@rest))
-      (cl:t
-       (cl:let* ((flipped (cl:reverse rest))
-                 (elt (cl:car flipped))
-                 (rem (cl:reverse (cl:cdr flipped))))
-         `(<*> ,(liftAn_ f rem) ,elt))))))
+(coalton-toplevel
+  (declare <*> (Applicative :f => :f (:a -> :b) * :f :a -> :f :b))
+  (define (<*> ff fa)
+    (liftA2 ƒfa.(f a)
+            ff
+            fa)))
 
 (defmacro liftAn (f cl:&rest rest)
-  "Lift `f` over all of its arguments. Useful for applying parsers to a constructor."
-  (liftAn_ f rest))
+  "Lift `f` over all of its arguments."
+  (cl:when (cl:< (cl:length rest) 2)
+    (cl:error "liftAn requires two or more terms!"))
+  (cl:let* ((args (cl:loop :for elt :in rest
+                           :collect (cl:gensym "ARG")))
+            (body (cl:reduce
+                   (cl:lambda (arg body)
+                     `(fn (,arg) ,body))
+                   (cl:cddr args)
+                   :from-end cl:t
+                   :initial-value `(,f ,@args)))
+            (base `(liftA2 (fn ,(cl:subseq args 0 2)
+                             ,body)
+                           ,(cl:first rest)
+                           ,(cl:second rest))))
+    (cl:reduce
+     (cl:lambda (acc elt)
+       `(<*> ,acc ,elt))
+     (cl:cddr rest)
+     :initial-value base)))
