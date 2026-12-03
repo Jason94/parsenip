@@ -262,6 +262,17 @@ errors, and replaces any existing error message for recoverable errors."
        (on-rec c msg))))
 
   (inline)
+  (declare maybe (Parser :s :c :r :a -> Parser :s :c :r (Optional :a)))
+  (define (maybe p)
+    "Return `(Some val)` if `p` succeedes, `None` if `p` recoverably fails."
+    (Parser%
+     (fn (s c on-un _ on-s)
+       (run-parser% p s c
+                    on-un
+                    ƒc_.(on-s c None)
+                    ƒca.(on-s c (Some a))))))
+    
+  (inline)
   (declare commit (Source :s :c :t => Parser :s :c :r :a -> Parser :s :c :r :a))
   (define (commit p)
     "Commit to this branch of parsing. If `p` fails, raises an unrecoverable error."
