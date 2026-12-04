@@ -162,3 +162,29 @@
                        ((#\f #\g #\h) "400"))))))
   (is (== (Some 0)
           (err-cursor result))))
+
+(define-test test-switchM-success ()
+  (let result = (parse-source
+                 "foobar"
+                 (partial
+                  (switchM
+                      (((#\a #\b)     (pure "100"))
+                       ((#\f #\o #\z) (pure "200"))
+                       ((#\f #\o #\o) (pure "300"))
+                       ((#\f #\g #\h) (pure "400")))))))
+  (is (== (Some 3)
+          (partial-suc-cursor result)))
+  (is (== (Some "300")
+          (partial-suc-value result))))
+
+(define-test test-switchM-failure ()
+  (let result = (parse-source
+                 "farfoo"
+                 (partial
+                  (switchM
+                      (((#\a #\b)     (pure "100"))
+                       ((#\f #\o #\z) (pure "200"))
+                       ((#\f #\o #\o) (pure "300"))
+                       ((#\f #\g #\h) (pure "400")))))))
+  (is (== (Some 0)
+          (err-cursor result))))

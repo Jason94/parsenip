@@ -20,6 +20,7 @@
    #:next-ufix
    #:literal-string
    #:switch-string
+   #:switchM-string
    ))
 
 (cl:in-package #:parsenip/bytes)
@@ -152,10 +153,27 @@ Type: (Source :s :c U8) => String * :a -> Parser :s :c :r :a"
 
 Example:
 (switch-string
+    ((\"123\" 123)
+     (\"124\" 124)
+     (\"321\" 321)))"
+  `(switch
+       ,(cl:mapcar (cl:lambda (form)
+                     (cl:let ((literal (cl:first form))
+                              (result (cl:second form)))
+                       `(,(cl:mapcar #'cl:char-code
+                                     (cl:coerce literal 'cl:list))
+                         ,result)))
+         forms)))
+
+(defmacro switchM-string (forms)
+  "Match against one or more string literal forms.
+
+Example:
+(switch-string
     ((\"123\" (pure 123))
      (\"124\" (pure 124))
      (\"321\" (parse-321))))"
-  `(switch
+  `(switchM
        ,(cl:mapcar (cl:lambda (form)
                      (cl:let ((literal (cl:first form))
                               (result (cl:second form)))
