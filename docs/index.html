@@ -142,7 +142,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
        <ul>
         <li><a href=#parsenip-sources-package><code>PARSENIP/SOURCES</code></a>
         <li><a href=#parsenip-package><code>PARSENIP</code></a>
-        <li><a href=#parsenip-text-package><code>PARSENIP/TEXT</code></a></ul></div></aside>
+        <li><a href=#parsenip-text-package><code>PARSENIP/TEXT</code></a>
+        <li><a href=#parsenip-bytes-package><code>PARSENIP/BYTES</code></a></ul></div></aside>
      <div class=main-content><h1 id=parsenip-sources-package>Package <code>PARSENIP/SOURCES</code></h1><div class=structs-content>
        <h3 class=structs-header>Structs</h3><h4 id=parsenip-sources-bufferedsource-type><a href="#parsenip-sources-bufferedsource-type"><code>BufferedSource :A</code></a> <sup><sub>STRUCT · <a href="https://github.com/Jason94/parsenip/tree/master/src/sources.ct#L157-L159">src</a></sub></sup></sub></sup></h4><details>
         <summary>Instances</summary>
@@ -238,6 +239,26 @@ Example:
 Returns `a` if successful.
 
 Type: (Source :s :c Char) =&gt; String * :a -&gt; Parser :s :c :a</p><h4 id=parsenip-text-switch-string-macro><a href="#parsenip-text-switch-string-macro"><code>SWITCH-STRING (FORMS)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Match against one or more string literal forms.
+
+Example:
+(switch-string
+    ((&quot;123&quot; 123)
+     (&quot;124&quot; 124)
+     (&quot;321&quot; 321)))</p></div>
+      <hr><h1 id=parsenip-bytes-package>Package <code>PARSENIP/BYTES</code></h1><div class=values-content>
+       <h3 class=values-header>Values</h3><h4 id=parsenip-bytes-char-code-value><a href="#parsenip-bytes-char-code-value"><code>(CHAR-CODE C)</code></a> <sup><sub>FUNCTION · <a href="https://github.com/Jason94/parsenip/tree/master/src/bytes.ct#L82-L85">src</a></sub></sup></sub></sup></h4><code><a href="#coalton-char-type">Char</a> &rarr; <a href="#coalton-u8-type">U8</a></code><p class=docstring>Convert `c` to its ASCII representation.</p><h4 id=parsenip-bytes-digit-char?-value><a href="#parsenip-bytes-digit-char?-value"><code>(DIGIT-CHAR? C)</code></a> <sup><sub>FUNCTION · <a href="https://github.com/Jason94/parsenip/tree/master/src/bytes.ct#L75-L78">src</a></sub></sup></sub></sup></h4><code><a href="#coalton-u8-type">U8</a> &rarr; <a href="#coalton-boolean-type">Boolean</a></code><p class=docstring>Return True if `c` is a digit char. Includes 0-9.</p><h4 id=parsenip-bytes-next-ufix-value><a href="#parsenip-bytes-next-ufix-value"><code>(NEXT-UFIX)</code></a> <sup><sub>FUNCTION · <a href="https://github.com/Jason94/parsenip/tree/master/src/bytes.ct#L124-L139">src</a></sub></sup></sub></sup></h4><code>&forall; :S :C. <a href="#parsenip-sources-source-class">Source</a> :S :C <a href="#coalton-u8-type">U8</a> &rArr; Void &rarr; <a href="#parsenip-parser-type">Parser</a> :S :C <a href="#coalton-ufix-type">UFix</a></code><p class=docstring>Parse the next unsigned integer. Doesn&#39;t accept any signs. Fails if a valid integer
+is not parsed.</p><h4 id=parsenip-bytes-skip-ws-value><a href="#parsenip-bytes-skip-ws-value"><code>(SKIP-WS)</code></a> <sup><sub>FUNCTION · <a href="https://github.com/Jason94/parsenip/tree/master/src/bytes.ct#L91-L92">src</a></sub></sup></sub></sup></h4><code>&forall; :S :C. <a href="#parsenip-sources-source-class">Source</a> :S :C <a href="#coalton-u8-type">U8</a> &rArr; Void &rarr; <a href="#parsenip-parser-type">Parser</a> :S :C <a href="#coalton-unit-type">Unit</a></code><h4 id=parsenip-bytes-ws-char?-value><a href="#parsenip-bytes-ws-char?-value"><code>(WS-CHAR? C)</code></a> <sup><sub>FUNCTION · <a href="https://github.com/Jason94/parsenip/tree/master/src/bytes.ct#L65-L71">src</a></sub></sup></sub></sup></h4><code><a href="#coalton-u8-type">U8</a> &rarr; <a href="#coalton-boolean-type">Boolean</a></code><p class=docstring>Return True if `c` is a whitespace character. Included: space, newline, and tab.</p></div>
+      <hr><div class=macros-content>
+       <h3 class=macros-header>Macros</h3><h4 id=parsenip-bytes-switchm-string-macro><a href="#parsenip-bytes-switchm-string-macro"><code>SWITCHM-STRING (FORMS)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Match against one or more string literal forms.
+
+Example:
+(switch-string
+    ((&quot;123&quot; (pure 123))
+     (&quot;124&quot; (pure 124))
+     (&quot;321&quot; (parse-321))))</p><h4 id=parsenip-bytes-literal-string-macro><a href="#parsenip-bytes-literal-string-macro"><code>LITERAL-STRING (TOKENS A)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Parse the next tokens, succeeding if they match `tokens` exactly. Fails otherwise.
+Returns `a` if successful.
+
+Type: (Source :s :c U8) =&gt; String * :a -&gt; Parser :s :c :a</p><h4 id=parsenip-bytes-switch-string-macro><a href="#parsenip-bytes-switch-string-macro"><code>SWITCH-STRING (FORMS)</code></a> <sup><sub>MACRO</sub></sup></h4><p class=docstring>Match against one or more string literal forms.
 
 Example:
 (switch-string

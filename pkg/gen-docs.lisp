@@ -16,6 +16,7 @@
                                  'parsenip/sources
                                  'parsenip
                                  'parsenip/text
+                                 'parsenip/bytes
                                  )))
                      (remote-path "https://github.com/Jason94/parsenip/tree/master"))
   (coalton/doc:write-documentation
