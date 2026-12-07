@@ -35,6 +35,7 @@
    #:label
    #:parse-err
    #:parse-fail
+   #:maybe
    #:commit
    #:reclaim
    #:eof
