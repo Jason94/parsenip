@@ -395,11 +395,10 @@ mutate internally."
              (make-list-accum% :head% sentinel :tail% new-tail))))))
     (inline)
     (define (accumulate! lst t)
-      (lisp (-> :a) (lst t)
+      (lisp (-> Void) (lst t)
         (cl:let ((new-tail (cl:cons t cl:nil)))
           (cl:setf (cl:cdr (list-accum%-tail% lst)) new-tail
-                   (list-accum%-tail% lst) new-tail)))
-      (values))
+                   (list-accum%-tail% lst) new-tail))))
     (define (finalize lst)
       (lisp (-> List :a) (lst)
         (cl:rest (list-accum%-head% lst))))))
