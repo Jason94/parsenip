@@ -24,7 +24,7 @@
 
   (inline)
   (monomorphize)
-  (declare parse-sep-ints (Source :s :c Char => Void -> Parser :s :c (Vector Integer) (Vector Integer)))
+  (declare parse-sep-ints (Source :s :c Char => Void -> Parser :s :c (Vector Integer)))
   (define (parse-sep-ints)
     (label "Parsing '|' delimited integers"
            (sep-by (next-int) (next-if ƒc.(== c #\|)))))

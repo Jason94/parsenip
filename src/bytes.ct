@@ -87,7 +87,7 @@
 
 (coalton-toplevel
   (inline)
-  (declare skip-ws (Source :s :c U8 => Void -> Parser :s :c :r Unit))
+  (declare skip-ws (Source :s :c U8 => Void -> Parser :s :c Unit))
   (define (skip-ws)
     (skip-while ws-char?))
 
@@ -120,7 +120,7 @@
            (values c x)))))
 
   (inline)
-  (declare next-ufix (Source :s :c U8 => Void -> Parser :s :c :r UFix))
+  (declare next-ufix (Source :s :c U8 => Void -> Parser :s :c UFix))
   (define (next-ufix)
     "Parse the next unsigned integer. Doesn't accept any signs. Fails if a valid integer
 is not parsed."
@@ -143,7 +143,7 @@ is not parsed."
   "Parse the next tokens, succeeding if they match `tokens` exactly. Fails otherwise.
 Returns `a` if successful.
 
-Type: (Source :s :c U8) => String * :a -> Parser :s :c :r :a"
+Type: (Source :s :c U8) => String * :a -> Parser :s :c :a"
   `(literal ,(cl:mapcar #'cl:char-code
                         (cl:coerce tokens 'cl:list))
     ,a))

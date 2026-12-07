@@ -46,11 +46,11 @@
 (defsystem "parsenip/examples"
   :author "Jason Walker"
   :license "MIT"
-  :depends-on ("parsenip" "flamegraph")
+  :depends-on ("parsenip")
   :components ((:module "examples"
                 :serial t
-                :components ((:ct-file "benchmark")
-                             (:ct-file "benchmark-bytes"))))
+                :components ((:ct-file "arith")
+                             (:ct-file "sep-ints"))))
   )
 
 (defsystem "parsenip/benchmarks"

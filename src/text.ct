@@ -84,12 +84,12 @@
       (cl:coerce vec 'cl:string)))
 
   (inline)
-  (declare skip-ws (Source :s :c Char => Void -> Parser :s :c :r Unit))
+  (declare skip-ws (Source :s :c Char => Void -> Parser :s :c Unit))
   (define (skip-ws)
     (skip-while ws-char?))
   
   (inline)
-  (declare next-int (Source :s :c Char => Void -> Parser :s :c :r Integer))
+  (declare next-int (Source :s :c Char => Void -> Parser :s :c Integer))
   (define (next-int)
     "Parse the next integer. Accepts + or - signs. Fails if a valid integer is not parsed."
     (flatten-opt
@@ -114,7 +114,7 @@
              (next-ufix-loop s c (+ (* 10 x) d)))))))))
 
   (inline)
-  (declare next-ufix (Source :s :c Char => Void -> Parser :s :c :r UFix))
+  (declare next-ufix (Source :s :c Char => Void -> Parser :s :c UFix))
   (define (next-ufix)
     "Parse the next unsigned integer. Doesn't accept any signs. Fails if a valid integer
 is not parsed."
@@ -129,7 +129,7 @@ is not parsed."
             (on-s c x)))))))
 
   (inline)
-  (declare next-decimal (Source :s :c Char => Void -> Parser :s :c :r F64))
+  (declare next-decimal (Source :s :c Char => Void -> Parser :s :c F64))
   (define (next-decimal)
     "Parse the next decimal number. Accepts + or - signs. Does not accept exponents."
     (flatten-opt
@@ -137,7 +137,7 @@ is not parsed."
           (many1 (next-if dec-char?)))))
 
   (inline)
-  (declare next-line (Source :s :c Char => Void -> Parser :s :c :r String))
+  (declare next-line (Source :s :c Char => Void -> Parser :s :c String))
   (define (next-line)
     "Parse the rest of the current line. Consumes the newline character, but does not
 include it in the returned string."
@@ -151,7 +151,7 @@ include it in the returned string."
   "Parse the next tokens, succeeding if they match `tokens` exactly. Fails otherwise.
 Returns `a` if successful.
 
-Type: (Source :s :c Char) => String * :a -> Parser :s :c :r :a"
+Type: (Source :s :c Char) => String * :a -> Parser :s :c :a"
   `(literal ,(cl:coerce tokens 'cl:list) ,a))
 
 (defmacro switch-string (forms)

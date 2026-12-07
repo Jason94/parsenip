@@ -20,7 +20,7 @@
 (coalton-toplevel
   (define-type-alias Op (F64 * F64 -> F64))
   
-  (declare operation (Source :s :c Char => Void -> Parser :s :c :r Op))
+  (declare operation (Source :s :c Char => Void -> Parser :s :c Op))
   (define (operation)
     (do
      (skip-ws)
@@ -33,7 +33,7 @@
        (#\/ (pure /))
        (_   (parse-fail "Expected valid binary operation.")))))
 
-  (declare next-operation (Source :s :c Char => F64 -> Parser :s :c :r F64))
+  (declare next-operation (Source :s :c Char => F64 -> Parser :s :c F64))
   (define (next-operation x)
     "Perform the next operation on `x` and the next parsed operand."
     (do
@@ -42,7 +42,7 @@
      (pure (op x x2))))
 
   ;; Is this going to wind up being tail-recursive? It's a *great* question
-  (declare many-operations (Source :s :c Char => F64 -> Parser :s :c :r F64))
+  (declare many-operations (Source :s :c Char => F64 -> Parser :s :c F64))
   (define (many-operations x)
     (alt
      (do
@@ -52,14 +52,14 @@
       (x2 <- (next-operation x))
       (many-operations x2))))
 
-  (declare parse-1 (Source :s :c Char => Void -> Parser :s :c :r F64))
+  (declare parse-1 (Source :s :c Char => Void -> Parser :s :c F64))
   (define (parse-1)
     (do
      (x <- (next-decimal))
      (many-operations x))))
 
 (coalton-toplevel
-  (declare main (Void -> ParseResult F64))
+  (declare main (Void -> ParseResult UFix F64))
   (define (main)
     (parse-source "1 - 2 * 3" (parse-1))))
 

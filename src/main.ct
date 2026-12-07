@@ -104,19 +104,20 @@
   (define-type-alias (Success :c :r :a) (:c * :a -> ParseResult :c :r))
   
   (repr :transparent)
-  (define-type (Parser :s :c :r :a)
+  (define-type (Parser :s :c :a)
     "Parser that converts source `:s` using cursor `:c` to an `:a`, which is eventually
 transformed to an `:r`."
     (Parser%
-     ( :s ;; source
-     * :c ;; active cursor
+     (forall (:r)
+       :s                   ;; source
+     * :c                   ;; active cursor
      * (UnrecFailure :c :r) ;; On unrecoverable failure continuation
      * (RecFailure :c :r)   ;; On recoverable failure continuation
      * (Success :c :r :a)   ;; On success continuation
      -> ParseResult :c :r)))
      
   (inline)
-  (declare run-parser% (Parser :s :c :r :a *
+  (declare run-parser% (Parser :s :c :a *
                         :s * :c * (UnrecFailure :c :r) * (RecFailure :c :r) * (Success :c :r :a)
                         -> ParseResult :c :r))
   (define (run-parser% (Parser% f-parser) source cursor on-unrecoverable on-recoverable on-success)
@@ -128,7 +129,7 @@ transformed to an `:r`."
 ;;; 
 
 (coalton-toplevel
-  (define-instance (Functor (Parser :s :c :r))
+  (define-instance (Functor (Parser :s :c))
     (inline)
     (define (map f parser)
       (Parser%
@@ -137,14 +138,14 @@ transformed to an `:r`."
          (run-parser% parser s c on-un on-rec on-s_)))))
 
   (inline)
-  (declare pure% (:a -> Parser :s :c :r :a))
+  (declare pure% (:a -> Parser :s :c :a))
   (define (pure% x)
     (Parser%
      (fn (_ c _on-un _on-rec on-s)
        (on-s c x))))
 
   (inline)
-  (declare lifta2% ((:a * :b -> :z) * Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :z))
+  (declare lifta2% ((:a * :b -> :z) * Parser :s :c :a * Parser :s :c :b -> Parser :s :c :z))
   (define (lifta2% fa-b->c pa pb)
     (Parser%
      (fn (s c on-un on-rec on-s)
@@ -152,7 +153,7 @@ transformed to an `:r`."
                     ƒca.(run-parser% pb s c on-un on-rec
                                       ƒcb.(on-s c (fa-b->c a b)))))))
 
-  (define-instance (Applicative (Parser :s :c :r))
+  (define-instance (Applicative (Parser :s :c))
     (inline)
     (define (pure a)
       (pure% a))
@@ -161,7 +162,7 @@ transformed to an `:r`."
       (lifta2% f pa pb)))
 
   (inline)
-  (declare flatmap% ((:a -> Parser :s :c :r :b) * Parser :s :c :r :a -> Parser :s :c :r :b))
+  (declare flatmap% ((:a -> Parser :s :c :b) * Parser :s :c :a -> Parser :s :c :b))
   (define (flatmap% fa->pb pa)
     (Parser%
      (fn (s c on-un on-rec on-s)
@@ -169,12 +170,12 @@ transformed to an `:r`."
                     ƒca.(run-parser% (fa->pb a)
                                      s c on-un on-rec on-s)))))
 
-  (define-instance (Monad (Parser :s :c :r))
+  (define-instance (Monad (Parser :s :c))
     (inline)
     (define (>>= pa f)
       (flatmap% f pa)))
 
-  (define-instance (Alternative (Parser :s :c :r))
+  (define-instance (Alternative (Parser :s :c))
     (define empty
       (Parser%
        (fn (s c _ on-rec _)
@@ -223,7 +224,7 @@ transformed to an `:r`."
 
 (coalton-toplevel
   (inline)
-  (declare partial (Parser :s :c :r :a -> Parser :s :c :r (Tuple :c :a)))
+  (declare partial (Parser :s :c :a -> Parser :s :c (Tuple :c :a)))
   (define (partial p)
     "Return the active cursor with the parse result. Useful for debugging or performing
 a partial parse then resuming later."
@@ -233,7 +234,7 @@ a partial parse then resuming later."
                     ƒca.(on-s c (Tuple c a))))))
   
   (inline)
-  (declare label (String * Parser :s :c :r :a -> Parser :s :c :r :a))
+  (declare label (String * Parser :s :c :a -> Parser :s :c :a))
   (define (label msg parser)
     "Label `parser` with `msg` for error messages. Adds to the context of unrecoverable
 errors, and replaces any existing error message for recoverable errors."
@@ -247,7 +248,7 @@ errors, and replaces any existing error message for recoverable errors."
                     on-s))))
 
   (inline)
-  (declare parse-err (String -> Parser :s :c :r :a))
+  (declare parse-err (String -> Parser :s :c :a))
   (define (parse-err msg)
     "Raise an unrecoverable error with `msg`."
     (Parser%
@@ -255,7 +256,7 @@ errors, and replaces any existing error message for recoverable errors."
        (on-un c Nil msg))))
 
   (inline)
-  (declare parse-fail (String -> Parser :s :c :r :a))
+  (declare parse-fail (String -> Parser :s :c :a))
   (define (parse-fail msg)
     "Raise a recoverable failure with `msg`."
     (Parser%
@@ -263,7 +264,7 @@ errors, and replaces any existing error message for recoverable errors."
        (on-rec c msg))))
 
   (inline)
-  (declare maybe (Parser :s :c :r :a -> Parser :s :c :r (Optional :a)))
+  (declare maybe (Parser :s :c :a -> Parser :s :c (Optional :a)))
   (define (maybe p)
     "Return `(Some val)` if `p` succeedes, `None` if `p` recoverably fails."
     (Parser%
@@ -274,7 +275,7 @@ errors, and replaces any existing error message for recoverable errors."
                     ƒca.(on-s c (Some a))))))
     
   (inline)
-  (declare commit (Source :s :c :t => Parser :s :c :r :a -> Parser :s :c :r :a))
+  (declare commit (Source :s :c :t => Parser :s :c :a -> Parser :s :c :a))
   (define (commit p)
     "Commit to this branch of parsing. If `p` fails, raises an unrecoverable error."
     (Parser%
@@ -282,7 +283,7 @@ errors, and replaces any existing error message for recoverable errors."
        (run-parser% p s c on-un ƒce.(on-un c Nil e) on-s))))
 
   (inline)
-  (declare reclaim (Source :s :c :t => Void -> Parser :s :c :r Unit))
+  (declare reclaim (Source :s :c :t => Void -> Parser :s :c Unit))
   (define (reclaim)
     "Discard source data preceding the current cursor. The caller must ensure that no
 subsequent success or failure path can resume from an earlier cursor."
@@ -292,7 +293,7 @@ subsequent success or failure path can resume from an earlier cursor."
        (on-s c Unit))))
   
   (inline)
-  (declare eof (Source :s :c :t => Void -> Parser :s :c :r Unit))
+  (declare eof (Source :s :c :t => Void -> Parser :s :c Unit))
   (define (eof)
     "Succeed if no tokens remain, fail otherwise."
     (Parser%
@@ -305,7 +306,7 @@ subsequent success or failure path can resume from an earlier cursor."
                       (cl:format cl:nil "Expected EOF. Got: ~a" t))))))))
 
   (inline)
-  (declare flatten-opt (Parser :s :c :r (Optional :a) -> Parser :s :c :r :a))
+  (declare flatten-opt (Parser :s :c (Optional :a) -> Parser :s :c :a))
   (define (flatten-opt p)
     "Fail a `None` parse result."
     (Parser%
@@ -319,7 +320,7 @@ subsequent success or failure path can resume from an earlier cursor."
                          (on-rec c "Unexpected None result."))))))))
 
   (inline)
-  (declare fails (Parser :s :c :r :a -> Parser :s :c :r Unit))
+  (declare fails (Parser :s :c :a -> Parser :s :c Unit))
   (define (fails p)
     "Succeedes if `p` fails, and fails if `p` succeedes."
     (Parser%
@@ -329,7 +330,7 @@ subsequent success or failure path can resume from an earlier cursor."
                     ƒ__.(on-rec c "Parser succeeded but was expected to fail.")))))
 
   (inline)
-  (declare look-ahead (Parser :s :c :r :t -> Parser :s :c :r :t))
+  (declare look-ahead (Parser :s :c :t -> Parser :s :c :t))
   (define (look-ahead p)
     "Apply `p` without advancing the cursor."
     (Parser%
@@ -338,7 +339,7 @@ subsequent success or failure path can resume from an earlier cursor."
        (run-parser% p s c on-un on-rec ƒ_a.(on-s c a)))))
 
   (inline)
-  (declare peek (Source :s :c :t => Void -> Parser :s :c :r :t))
+  (declare peek (Source :s :c :t => Void -> Parser :s :c :t))
   (define (peek)
     "Look at the current token without parsing forward. Fails if no tokens remain."
     (Parser%
@@ -350,7 +351,7 @@ subsequent success or failure path can resume from an earlier cursor."
           (on-s c t))))))
     
   (inline)
-  (declare next (Source :s :c :t => Void -> Parser :s :c :r :t))
+  (declare next (Source :s :c :t => Void -> Parser :s :c :t))
   (define (next)
     "Parse the current token and advance the cursor by 1. Fails if no tokens remain."
     (Parser%
@@ -359,7 +360,7 @@ subsequent success or failure path can resume from an earlier cursor."
          (on-s c t)))))
 
   (inline)
-  (declare next-if (Source :s :c :t => (:t -> Boolean) -> Parser :s :c :r :t))
+  (declare next-if (Source :s :c :t => (:t -> Boolean) -> Parser :s :c :t))
   (define (next-if pred)
     "Parse the current token and advance the cursor by 1 if it satisfies `pred`, failing
 if it does not."
@@ -371,7 +372,7 @@ if it does not."
              (on-rec c "Token failed to satisfy predicate."))))))
 
   (inline)
-  (declare next-token ((Source :s :c :t) (Eq :t) => :t -> Parser :s :c :r :t))
+  (declare next-token ((Source :s :c :t) (Eq :t) => :t -> Parser :s :c :t))
   (define (next-token t)
     "Parse the current token and advance the cursor by 1 if it matches `t`, failing if it
 does not."
@@ -379,7 +380,7 @@ does not."
 
 (coalton-toplevel
   (inline)
-  (declare parse-into (Accumulator :x :a :v => :x * Parser :s :c :r :a -> Parser :s :c :r :x))
+  (declare parse-into (Accumulator :x :a :v => :x * Parser :s :c :a -> Parser :s :c :x))
   (define (parse-into acc p)
     "Run `p` until it fails, accumulating the results into `acc`."
     (Parser%
@@ -396,7 +397,7 @@ does not."
          (run-parser% p s c on-un on-inner-rec on-inner-s)))))
 
   (inline)
-  (declare count (Accumulator :x :a :v => UFix * Parser :s :c :r :a -> Parser :s :c :r :v))
+  (declare count (Accumulator :x :a :v => UFix * Parser :s :c :a -> Parser :s :c :v))
   (define (count n p)
     "Run `p` `n` times, accumulating every result. Fails if any application of `p` fails."
     (Parser%
@@ -414,18 +415,18 @@ does not."
              (run-parser% p s c0 on-un on-rec on-inner-s))))))
 
   (inline)
-  (declare many (Accumulator :x :a :v => Parser :s :c :r :a -> Parser :s :c :r :v))
+  (declare many (Accumulator :x :a :v => Parser :s :c :a -> Parser :s :c :v))
   (define (many p)
     "Repeat `p` until it fails, returning its results."
     (let acc = (initial-accumulator))
     (map finalize (parse-into acc p)))
 
   (inline)
-  (declare many_ (Parser :s :c :r :t -> Parser :s :c :r (Vector :t)))
+  (declare many_ (Parser :s :c :t -> Parser :s :c (Vector :t)))
   (define many_ many)
 
   (inline)
-  (declare many1 (Accumulator :x :a :v => Parser :s :c :r :a -> Parser :s :c :r :v))
+  (declare many1 (Accumulator :x :a :v => Parser :s :c :a -> Parser :s :c :v))
   (define (many1 p)
     "Repeat `p` until it fails, returning its results. Must succeed at least once."
     (do
@@ -436,7 +437,7 @@ does not."
      (map finalize (parse-into acc p))))
 
   (inline)
-  (declare many-till (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
+  (declare many-till (Accumulator :x :a :v => Parser :s :c :a * Parser :s :c :b -> Parser :s :c :v))
   (define (many-till p end)
     "Repeat `p` zero or more times until `end` succeedes, returning the results. If `p`
 fails at all, `many-till` fails and backtracks."
@@ -473,7 +474,7 @@ fails at all, `many-till` fails and backtracks."
               c))))))
 
   (inline)
-  (declare skip-while (Source :s :c :t => (:t -> Boolean) -> Parser :s :c :r Unit))
+  (declare skip-while (Source :s :c :t => (:t -> Boolean) -> Parser :s :c Unit))
   (define (skip-while pred)
     "Skip tokens while `pred` is true. Succeedes if reaches EOF."
     (Parser%
@@ -481,7 +482,7 @@ fails at all, `many-till` fails and backtracks."
        (on-s (skip-while-loop s c pred) Unit))))
 
   (inline)
-  (declare skip-many (Parser :s :c :r :t -> Parser :s :c :r Unit))
+  (declare skip-many (Parser :s :c :t -> Parser :s :c Unit))
   (define (skip-many p)
     "Skip successes of `p` until it fails."
     (Parser%
@@ -493,7 +494,7 @@ fails at all, `many-till` fails and backtracks."
          (run-parser% p s c on-un on-inner-rec on-inner-s)))))
 
   (inline)
-  (declare sep-by (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
+  (declare sep-by (Accumulator :x :a :v => Parser :s :c :a * Parser :s :c :b -> Parser :s :c :v))
   (define (sep-by p sep)
     "Parses zero or more occurences of `p`, separated by `sep`. Returns the values
 returned by `p`."
@@ -502,7 +503,7 @@ returned by `p`."
      (pure (finalize (initial-accumulator)))))
 
   (inline)
-  (declare sep-by1 (Accumulator :x :a :v => Parser :s :c :r :a * Parser :s :c :r :b -> Parser :s :c :r :v))
+  (declare sep-by1 (Accumulator :x :a :v => Parser :s :c :a * Parser :s :c :b -> Parser :s :c :v))
   (define (sep-by1 p sep)
     "Parses zero or more occurences of `p`, separated by `sep`. Returns the values
 returned by `p`. Must succeed at least once."
@@ -518,7 +519,7 @@ returned by `p`. Must succeed at least once."
                        p)))))
 
   (inline)
-  (declare chainl (Parser :s :c :r :a * Parser :s :c :r (:a * :a -> :a) * :a -> Parser :s :c :r :a))
+  (declare chainl (Parser :s :c :a * Parser :s :c (:a * :a -> :a) * :a -> Parser :s :c :a))
   (define (chainl p op a)
     "Parse zero or more occurences of `p`, separated by `op`. Returns a value obtained
 by a left associative application of all functions returned by `op` to the values
@@ -539,7 +540,7 @@ The parser fails if `p` fails, and terminates when `op` fails."
          (on-term-suc c a)))))
 
   (inline)
-  (declare chainl1 (Parser :s :c :r :a * Parser :s :c :r (:a * :a -> :a) -> Parser :s :c :r :a))
+  (declare chainl1 (Parser :s :c :a * Parser :s :c (:a * :a -> :a) -> Parser :s :c :a))
   (define (chainl1 p op)
     "Parse one or more occurrences of `p`, separated by `op`. Returns a value obtained
 by a left associative application of all functions returned by `op` to the values
@@ -580,7 +581,7 @@ The parser fails if `p` fails, and terminates when `op` fails."
   "Parse the next tokens, succeeding if they match `tokens` exactly. Fails otherwise.
 Returns `a` if successful.
 
-Type: (Source :s :c :t) => ( :t ... ) * :a -> Parser :s :c :r :a"
+Type: (Source :s :c :t) => ( :t ... ) * :a -> Parser :s :c :a"
   (cl:let ((s-sym (cl:gensym "s"))
            (c0-sym (cl:gensym "c0"))
            (on-rec-sym (cl:gensym "on-rec"))
@@ -709,7 +710,7 @@ Example:
 
 (coalton-toplevel
   (inline)
-  (declare parse-source (Source :s :c :t => :s * Parser :s :c :r :r -> ParseResult :c :r))
+  (declare parse-source (Source :s :c :t => :s * Parser :s :c :r -> ParseResult :c :r))
   (define (parse-source source parser)
     (run-parser% parser
                  source
@@ -719,7 +720,7 @@ Example:
                  ƒ_r.(Ok r)))
 
   (inline)
-  (declare parse-file-chars! (fl:FileStream Char * Parser (BufferedSource Char) UFix :r :r -> ParseResult UFix :r))
+  (declare parse-file-chars! (fl:FileStream Char * Parser (BufferedSource Char) UFix :r -> ParseResult UFix :r))
   (define (parse-file-chars! fs parser)
     "Parse `fs` using `parser`. Will consume the stream."
     (let buf = (new-buffered-source ƒ.(into (fl:read-char fs))))
